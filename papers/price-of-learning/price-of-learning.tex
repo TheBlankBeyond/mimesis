@@ -1,0 +1,315 @@
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,mathtools,microtype,booktabs,graphicx}
+\usepackage[margin=1.05in]{geometry}
+\usepackage[hidelinks]{hyperref}
+\ifdefined\pdfinfoomitdate\pdfinfoomitdate=1\fi
+\hypersetup{pdftitle={The Price of Learning Under a Safety Limit},pdfauthor={The Blank Beyond}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\R}{\mathbb R}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\EE}{\mathbb E}
+\newcommand{\1}{\mathbf 1}
+\newcommand{\dd}{\,\mathrm d}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\Kmax}{K_{\max}}
+
+\title{The Price of Learning Under a Safety Limit}
+\author{The Blank Beyond}
+\subjclass[2020]{62L05, 93E35, 62L10, 68W27}
+\keywords{sequential design of experiments, safe adaptive control, change of measure, information constraints, online search, formal verification}
+\date{}
+
+\begin{document}
+
+\begin{abstract}
+A process of unknown size $m\in[1,R]$ is to be completed as fast as possible while its state never changes faster than a prescribed limit. The controller sees only a noisy reading of the state, and the rate at which that reading carries information depends on the controller's own pace. For each size the limit may be violated with probability at most $p$. We prove a lower bound on the completion time valid for every $R$ and $p$, and show that it is sharp as $R\to\infty$ and $p\to0$ when the information rate of the sensor is proportional to $\ln(1/p)$: the least guaranteed completion time is $\kappa\ln R$ to leading order, where $\kappa$ is determined by a scalar self-consistency equation $K(s_0)J(s_0)=\ln(1/p)$ between a demand function $K$ and an information function $J$, capped at the value without a sensor. The converse rests on an inequality for monotone convolution kernels, which shows that no schedule can save time on average by moving fast on the strength of information gathered earlier. A single controller that knows neither the size nor a prior attains the constant for all sizes at once. We derive consequences for small sensor noise, for sensors that do not help, and for sensor bias, and give the corresponding price when the sensor error is white noise plus a random-walk drift and the state decreases linearly with the dose. A discrete-time version of the main theorem is formally verified in Lean~4.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Consider charging a cell of unknown capacity under a limit on the rate of change of its state, or warming a load of unknown heat capacity under a ramp limit. The delivered dose is known, the relative depletion of the state is not, and the largest safe rate is proportional to the unknown size. A cautious controller treats every process as the smallest one; a bold one risks violating the limit. A sensor helps, but reading it takes time, and time is what is being minimised.
+
+Without a sensor the best guarantee grows like the logarithm of the size ratio. After a change of variables this is the classical bound of one-way trading~\cite{ElYaniv,CaoSunTsang}. We determine what a noisy sensor changes.
+
+\subsection{Related work}
+Several ingredients of the analysis are classical. That a controller must gather a definite amount of information, of order $\ln(1/p)$, before committing to a risky action is a change-of-measure argument going back to Wald~\cite{Wald}; it appears in sequential design~\cite{Chernoff} and in bandit problems~\cite{LaiRobbins}, and Saligrama~\cite{Saligrama} has recently stated a pairwise form for safe adaptive control. Applied with a stopping rule at a given information level, that pairwise bound yields a two-size bound with a binary-entropy function in place of the sharper function $B_p$ used below. Likelihood-ratio exclusion with Ville's inequality is standard. That a small amount of information may have no value is due to Radner and Stiglitz~\cite{RadnerStiglitz}.
+
+Chernoff~\cite{Chernoff} established asymptotically optimal sequential design of experiments, and Albert~\cite{Albert} extended that framework to infinitely many states of nature, with a finite set of experiments and a terminal decision risk. The present problem differs in that the constraint acts continuously during the experiment, through a physical limit on the pace which is itself determined by the sizes not yet excluded. Graves and Lai~\cite{GravesLai,GravesLaiTR} established the asymptotically efficient allocation of information in adaptive control of controlled Markov chains, where the objective is to minimise regret: how often each control law must be used in order to separate the true parameter from those that could be confused with it, while losing as little reward as possible. That is the foundational treatment of what information an adaptive controller must buy. The question here is different: the objective is the time to reach a target, under a probabilistic physical safety requirement that limits the pace at every moment. In the technical report~\cite{GravesLaiTR} we found no counterpart of the self-consistency equation $K(s_0)J(s_0)=\ln(1/p)$ or of the monotone-kernel converse (Lemma~\ref{lem:kernel}).
+
+To our knowledge the exact constant for a continuum of sizes with a pace-dependent information rate, and in particular the converse that no time-varying, randomised or probing schedule does better, does not appear in the literature we examined. Adding pairwise bounds over all sizes gives the order $\kappa\ln R$ but loses a constant factor (about one half for a Gaussian reading of a linearly decreasing state); Lemma~\ref{lem:kernel} removes this loss. Convolution kernels with related sign-preservation properties are studied by Alfonsi~\cite{Alfonsi}; we did not find the lemma there, and it may well be known elsewhere. We make no claim of priority.
+
+\subsection{Organisation}
+Section~\ref{sec:model} defines the model and Section~\ref{sec:results} states the results. Sections~\ref{sec:kernel}--\ref{sec:upper} prove the lower and upper bounds, Section~\ref{sec:drift} treats white noise with drift, and Section~\ref{sec:discrete} states the machine-checked discrete theorem. Numerical illustrations and the scope of the formal verification close the paper.
+
+\section{Model}\label{sec:model}
+
+A process of size $m\in[1,R]$ has state $u=U(T/m)$ after dose $T$, where $U\colon[0,\infty)\to[0,1]$ is continuous and nonincreasing with $U(0)=1$. Fix $\eps\in(0,1)$, let $s_\eps$ be the first $s$ with $U(s)=\eps$, assumed finite, and assume that $\varphi=-U'$ exists and is continuous on $[0,s_\eps]$ with $\varphi(0)>0$. (Continuity at $0$ matters: if the demand had spikes accumulating at $0$, the start alone could take infinitely long.) The process is \emph{finished} when $u\le\eps$. The controller observes and controls in time $x\ge0$: it chooses the dose rate $\dd T/\dd x\ge0$ causally, possibly with private randomisation, subject to the limit $|\dd u/\dd x|\le1$ while $u>\eps$.
+
+Put
+\[
+t=\ln T,\qquad y(t)=\frac{\dd x}{\dd t},\qquad k(s)=s\,\varphi(s),\qquad K(s)=\sup_{r\le s}k(r),\qquad \Kmax=K(s_\eps).
+\]
+Since $\dd u/\dd x=-k(T/m)/y$, the limit reads $y(t)\ge k(e^t/m)$ at every $t$: the \emph{pace} $y$, the time spent per $e$-fold of dose, must be at least the \emph{demand} $k$.
+
+The sensor sees the state through a loss signal $H(u)\ge0$, continuous and nonincreasing in $u$, with $H(1)=0$. The observation is either Gaussian, $\dd Y=-H(u)\dd x+\nu\dd B$, or a counting process of intensity $H(u)$. The information rate at relative dose $r$ and the accumulated information function are
+\[
+D_r=\frac{H(U(r))^2}{2\nu^2}\quad\text{or}\quad D_r=H(U(r)),\qquad J(s)=\int_0^s D_r\,\frac{\dd r}{r}.
+\]
+Note that $D_r$ is nondecreasing in $r$. Write $L=\ln(1/p)$. Let $V(R,p,q)$ be the infimum of times $X$ for which some controller satisfies, for every $m\in[1,R]$, that under the law $\PP_m$ of size $m$ the limit holds throughout with probability at least $1-p$ and the process is finished by time $X$ with probability at least $1-q$. Finally, let $B_p(c)$ be $\Phi\bigl(\Phi^{-1}(p)+\sqrt{2c}\bigr)$ for the Gaussian sensor, where $\Phi$ is the standard normal distribution function, and $\min(1,pe^{c})$ for the counting sensor.
+
+\section{Results}\label{sec:results}
+
+\begin{theorem}[Lower bound at every error level]\label{thm:lower}
+For all $R\ge1$, $p,q\in(0,1)$, $c>0$ and $s<s_\eps$ with $k(s)J(s)<c$,
+\[
+V(R,p,q)\ \ge\ k(s)\Bigl(1-\frac{B_p(c)}{1-q}\Bigr)\ln R .
+\]
+\end{theorem}
+
+\begin{theorem}[Sharp price]\label{thm:sharp}
+Let $D=LD^0$ with $D^0$ fixed, $J_0(s)=\int_0^sD^0_r\,\dd r/r$, and $q\in(0,1)$ fixed. As $R\to\infty$ and $p\to0$ in any joint manner,
+\[
+\frac{V}{\ln R}\ \longrightarrow\ \kappa=\min\Bigl(\Kmax,\ \inf_{0<s<s_\eps}\max\Bigl\{K(s),\frac{1}{J_0(s)}\Bigr\}\Bigr).
+\]
+If $J_0<\infty$, then $\kappa=K(s_0)$ where $K(s_0)J_0(s_0)=1$, or $\kappa=\Kmax$ if $\Kmax J_0(s_\eps)\le1$. If $J_0\equiv\infty$, then $\kappa=0$; we then set $s_0=0$.
+\end{theorem}
+
+\begin{theorem}[All sizes at once]\label{thm:all}
+In the setting of Theorem~\ref{thm:sharp}, let $X_m$ be the completion time when the true size is $m$. Every controller that respects the limit with probability at least $1-p$ for all sizes in $[1,R]$ satisfies $\EE_mX_m\ge k(s)\,(1-B_p(c))\ln m$ for every $m\in[1,R]$ and every $c,s$ as in Theorem~\ref{thm:lower}. Conversely, for every $\delta>0$ there are $C_\delta$, $p_\delta>0$ and a controller, knowing neither $m$ nor a prior, with $\EE_mX_m\le(\kappa+\delta)\ln m+C_\delta$ for all $p\le p_\delta$, all $R$ and all $m\in[1,R]$.
+\end{theorem}
+
+Figure~\ref{fig:sc} illustrates the self-consistency equation for a state that falls linearly with dose.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.7\linewidth]{figure-self-consistency.pdf}
+\caption{For $U(s)=(1-s)_+$ and a Gaussian reading of the state, $K(s)=s$ and $1/J_0(s)=4\nu^2L/s^2$; the constant $\kappa$ of Theorem~\ref{thm:sharp} is their crossing. Here $4\nu^2L=0.1$.}\label{fig:sc}
+\end{figure}
+
+Taking $c=(1-\eta)L$ with $\eta\to0$ slowly makes $B_p(c)\to0$, so the lower bound of Theorem~\ref{thm:all} reads $(1-o(1))\,\kappa\ln m$ uniformly in $m$.
+
+\begin{corollary}[Consequences]\label{cor:cons}
+\textup{(a)} \emph{Exponents.} If $D_r\sim A(1-U(r))^b$ as $r\to0$ then $\kappa\sim(bL/A)^{1/(1+b)}$ as $A/L\to\infty$, independently of the rest of the process. For a Gaussian reading of the state, $\kappa\sim(4\nu^2L)^{1/3}$; for a counter of rate $\lambda(1-u)$, $\kappa\sim(L/\lambda)^{1/2}$. (The limit $R\to\infty$, $p\to0$ is taken first, then the limit of small noise.)
+
+\textup{(b)} \emph{Sensors that do not help.} Let $s_{\mathrm{pk}}$ be the first maximiser of $k$ on $[0,s_\eps]$. The sensor leaves the leading term unchanged if and only if $\Kmax J_0(s_{\mathrm{pk}})\le1$. For $U(s)=(1-s)_+$ and a Gaussian reading of the state this is the condition $4\nu^2L\ge(1-\eps)^3$.
+
+\textup{(c)} \emph{Bias.} If nature may add to a Gaussian reading of the state (that is, $H=1-u$) any adapted process $b$ with $|b|\le g$, then Theorem~\ref{thm:sharp} holds with $D_r=(1-U(r)-2g)_+^2/(2\nu^2)$. No reduction of the noise removes the resulting floor.
+\end{corollary}
+
+\begin{theorem}[White noise with drift]\label{thm:drift}
+Let $U(s)=(1-s)_+$ and $\dd Y=(u+b)\dd x+\nu\dd W$ with $\dd b=\sqrt{q_0}\dd B$, where $W$ and $B$ are independent Brownian motions and $b(0)$ is arbitrary and unknown. Let $q\in(0,1)$ be fixed, and let $V$ be defined as in Section~\ref{sec:model} for this observation, with both requirements holding for every value of $b(0)$. Let $\nu^2L$ and $q_0L$ be fixed and positive, $R\to\infty$, $p\to0$ and $\ln\ln R=o(L)$. Then $V/\ln R\to\min(1-\eps,\kappa)$, where $\kappa$ is the positive root of
+\[
+\kappa^3=4L\,\bigl(\nu+\kappa\sqrt{q_0}\bigr)^2 .
+\]
+\end{theorem}
+
+\section{The deterministic core}\label{sec:kernel}
+
+\begin{lemma}[Monotone kernel]\label{lem:kernel}
+Let $w\colon[0,\infty)\to[0,\infty)$ be nonincreasing and bounded, and let $v$ be integrable on $(-\infty,t_1]$ with $v\ge0$ near $-\infty$. Suppose that at almost every $t\le t_1$ either $v(t)\ge0$ or $\int_{-\infty}^tw(t-r)v(r)\dd r>0$. Then $N(t)=\int_{-\infty}^tv\ge0$ for all $t\le t_1$.
+\end{lemma}
+
+\begin{proof}
+The function $N$ is absolutely continuous and starts nonnegative. If it is negative somewhere, its running minimum decreases, at strictly negative values, on a set of positive measure on which $N(t)=\min_{r\le t}N(r)<0$ and $v(t)<0$. Fix such a $t$. As a function of $r$, $w(t-r)$ is nondecreasing on $(-\infty,t]$, with increment measure $\mu$ of total mass $w(0+)-w(\infty)$. Integrating by parts and using $N(r)\ge N(t)$,
+\[
+\int_{-\infty}^tw(t-r)\dd N(r)=w(0+)N(t)-\int N\dd\mu\le w(0+)N(t)-N(t)\bigl(w(0+)-w(\infty)\bigr)=w(\infty)N(t)\le0,
+\]
+which contradicts the hypothesis.
+\end{proof}
+
+\begin{proposition}[Alive or excluded]\label{prop:alive}
+Let $y\ge0$ be integrable on $(-\infty,t_1]$, where $t_1=\ln s+\ell$. Let $B$ be a measurable set of times such that for almost every $t\in[\ln s,t_1]\setminus B$,
+\[
+y(t)\ge k(s)\quad\text{or}\quad\int_{-\infty}^tD_{se^{-(t-r)}}\,y(r)\dd r\ge c .
+\]
+If $k(s)J(s)<c$ then $\int_{-\infty}^{t_1}y\ge k(s)\,(\ell-|B|)$.
+\end{proposition}
+
+\begin{proof}
+Replace $y$ by $\max(y,k(s))$ on $B$. The hypothesis persists, since the integral only grows, and $\int y$ increases by at most $k(s)|B|$; so we may take $B=\emptyset$. Let $w(\tau)=D_{se^{-\tau}}$, which is nonincreasing with $\int_0^\infty w=J(s)$, and let $v=y$ before $\ln s$ and $v=y-k(s)$ after. Where $y<k(s)$ we have $\int w(t-r)v(r)\dd r\ge c-k(s)J(s)>0$. Lemma~\ref{lem:kernel} at $t_1$ gives the claim.
+\end{proof}
+
+The proposition says that a controller cannot do better on average than a steady pace, even though it may borrow: move fast now on the strength of information gathered earlier. Monotonicity of the kernel, that is, the fact that recent dose is more informative than old dose, is what forbids it.
+
+\section{Lower bounds}\label{sec:lower}
+
+\begin{proof}[Proof of Theorem~\ref{thm:lower}]
+Run the experiment under $\PP_R$. Fix $s$ and $t\in[\ln s,\ln s+\ln R]$, and let $M=e^t/s\in[1,R]$. Let $I_t$ be the integral of $D_{T'/M}$ over time up to the moment at which the dose reaches $e^t$, and let $A_t$ be the event that this dose is reached, $y(t)<k(s)$, and $I_t<c$. On $A_t$ the limit of size $M$ is violated at relative dose $s$, so $\PP_M(A_t)\le p$. (Rates are defined only almost everywhere. One applies the bound to the pairs $(t,M)$ at which the limit of $M$ fails with $I<c$; by Fubini's theorem it holds for almost every $(t,s)$, and every $s$ in the theorem is a limit of such values, as $k$ and $J$ are continuous.)
+
+The states satisfy $U(T'/M)\le U(T'/R)\le1$, so the rate of divergence between $\PP_R$ and $\PP_M$ at dose $T'$ is at most $D_{T'/M}$: for the Gaussian sensor $(H(u_M)-H(u_R))^2\le H(u_M)^2$, and for the counter the log-likelihood ratio of $\PP_R$ to $\PP_M$ is $\int(H(u_M)-H(u_R))\dd x$ plus a nonpositive term at every event. Stop the experiment when $I$ reaches $c$; the event $A_t$ belongs to the stopped experiment. For the counter, $\dd\PP_R/\dd\PP_M\le e^c$ on it. For the Gaussian sensor, enlarge the experiment with independent observations until the divergence between the two laws, which is at most $I_t$, equals $c$ exactly. The log-likelihood ratio is then normal with mean $c$ and variance $2c$ under $\PP_R$, and mean $-c$ and variance $2c$ under $\PP_M$, whatever the adaptive rule, because a Brownian integral run up to a fixed quadratic variation is Gaussian. By the Neyman--Pearson lemma, $\PP_R(A_t)\le B_p(c)$ in both cases.
+
+Let $B=\{t: A_t\text{ occurs}\}$. By Fubini's theorem, $\EE_R|B|\le B_p(c)\ln R$. Let $F$ be the event that size $R$ is finished by time $X$. On $F$ every path satisfies the hypothesis of Proposition~\ref{prop:alive} off $B$: at each such $t$ either $y(t)\ge k(s)$ or $I_t\ge c$, and with $t=\ln T$ and $\dd x=y\dd r$ one has $I_t=\int D_{se^{-(t-r)}}\,y\dd r$. Hence $X\ge k(s)(\ln R-|B|)$ on $F$, so that
+\[
+X\,\PP_R(F)\ge k(s)\bigl(\PP_R(F)-B_p(c)\bigr)\ln R .
+\]
+Divide by $\PP_R(F)\ge1-q$; if the right-hand side is negative there is nothing to prove.
+
+If the controller pauses, the measure $y\dd t$ may have atoms and a singular part, both nonnegative. Lemma~\ref{lem:kernel} and Proposition~\ref{prop:alive} hold with $\dd x$ in place of $y\dd r$, by the same proofs.
+\end{proof}
+
+\begin{proof}[Proof of the lower bounds in Theorems~\ref{thm:sharp} and~\ref{thm:all}]
+Put $c=(1-\eta)L$. As $p\to0$, $B_p(c)\to0$ for fixed $\eta$. The supremum of $k(s)$ over those $s$ with $k(s)J_0(s)<1-\eta$ tends to $\kappa$ as $\eta\to0$: for $s<s_0$ one has $k(s)J_0(s)\le K(s)J_0(s)<1$, and $K$ is continuous. If $\kappa=\Kmax$ because $\Kmax J_0(s_\eps)\le1$, the same holds for every $s<s_\eps$; if $\kappa=0$ there is nothing to prove. This gives the lower bound of Theorem~\ref{thm:sharp}. For Theorem~\ref{thm:all}, safety is assumed for all sizes in $[1,m]$; apply the argument above with $m$ in place of $R$ and $F$ the whole space, keeping expectations.
+\end{proof}
+
+\section{Attainment}\label{sec:upper}
+
+\begin{proof}[Proof of the upper bounds in Theorems~\ref{thm:sharp} and~\ref{thm:all}]
+If $\kappa=\Kmax$, use the pace $\sup\{k(T/m): m\in[1,R],\ T<ms_\eps\}$, which is safe and costs $\Kmax\ln R+O(1)$; for the all-sizes statement the same pace, with the supremum over all $m\ge1$, is used. Otherwise fix $s_1>s_0$ close to $s_0$ and put $\kappa_1=K(s_1)$, so that $\kappa_1J_0(s_1)>1$.
+
+\emph{Cells and tests.} Let $M_j=e^{jh}$, $j\ge0$, and let cell $j$ be $[M_j,M_je^h)$. Put $H_j=H\bigl(U(T/(M_je^h))\bigr)$, the least signal of a member of the cell, and $G_j=H\bigl(U(T/(M_je^a))\bigr)$ with $a>h$, the largest signal of a process at least $e^a$ times heavier than $M_j$; thus $G_j\le H_j$. Let $\Lambda_j$ be the likelihood ratio of the signal $G_j$ against $H_j$, namely
+\[
+\ln\Lambda_j=\nu^{-2}\int(H_j-G_j)\dd Y+\frac{1}{2\nu^2}\int(H_j^2-G_j^2)\dd x
+\quad\text{or}\quad
+\Lambda_j=e^{\int(H_j-G_j)\dd x}\prod_{\text{events}}\frac{G_j}{H_j}
+\]
+(with $G_j/H_j=1$ where both vanish). Cell $j$ is \emph{live} while $\Lambda_j<1/p$. The controller uses
+\[
+y(t)=\max\Bigl(\kappa_1\min(1,T),\ \sup\{k(T/M): M\text{ in a live cell},\ T<Ms_\eps\}\Bigr).
+\]
+
+\emph{Safety.} If the true size lies in cell $j$, its signal is at least $H_j$, so $\Lambda_j$ is a nonnegative supermartingale started at $1$, and by Ville's inequality it ever reaches $1/p$ with probability at most $p$. Otherwise its cell stays live and the limit holds. Only the cell containing the truth matters, so there is no union bound and no dependence on the number of cells.
+
+\emph{Exclusion.} If the true size is at least $M_je^a$, its signal is at most $G_j$. Let $i_j=(H_j-G_j)^2/(2\nu^2)$, respectively $(\sqrt{H_j}-\sqrt{G_j})^2$, and $\theta\in(0,\frac12]$. Then $\Lambda_j^{-\theta}\exp\bigl(\theta(1-\theta)\int i_j\dd x\bigr)$ is a supermartingale. Consequently, if $\int i_j\ge(1+c)L$ up to some dose, the cell is live there with probability at most $e^{-c'L}$, where $c'=c^2/(4(1+c))$.
+
+\emph{Enough information.} Only a live cell at relative dose $s\ge s_1$ can force a pace above $\kappa_1$. Over the preceding $W$ units of $t$ the pace was at least $\kappa_1$. Since $\sqrt{i_j}$ dominates the positive part of the difference of the square roots of the information rates at relative doses $T/(M_je^h)$ and $T/(M_je^a)$, Minkowski's inequality shows that the information gathered over this window is at least
+\[
+\kappa_1L\Bigl(\Bigl(\int_0^WD^0_{s_1e^{-h-\tau}}\dd\tau\Bigr)^{1/2}-\bigl(W D^0_{s_\eps e^{h-a}}\bigr)^{1/2}\Bigr)_+^2 .
+\]
+Since $\kappa_1J_0(s_1)>1$ one can choose first $h$ small, then $W$ large, then $a$ large, so that this is at least $(1+c)L$ with $c>0$ independent of $R$ and $p$.
+
+\emph{Cost.} Let $m$ be the true size. For $t$ between $W$ and $\ln m-a-\ln(1/s_1)$ at most a fixed number $n_{\mathrm c}$ of cells could force a pace above $\kappa_1$, each being live with probability at most $e^{-c'L}$. Hence the expected length of the set of $t$ in this range with pace above $\kappa_1$ is at most $n_{\mathrm c}e^{-c'L}\ln m$; elsewhere in the range $y\le\kappa_1$, and the remaining part costs $O(1)$. Therefore $\EE_mX_m\le(\kappa_1+n_{\mathrm c}\Kmax e^{-c'L})\ln m+C$ with $C$ independent of $m$, $R$ and $p$. Pathwise, $X_m\le\kappa_1\ln m+C+\Kmax|E_m|$, where $E_m$ is the set of $t$ in the middle range at which the pace exceeds $\kappa_1$; since $\EE|E_m|\le n_{\mathrm c}e^{-c'L}\ln m$, Markov's inequality gives $\PP(|E_m|>\eta\ln R)\le n_{\mathrm c}e^{-c'L}/\eta\to0$ uniformly in $m\le R$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:cons}]
+(a) With $d=1-U(s)$ small, $k(s)\sim\varphi(0)s\sim d$ and $J(s)\sim Ad^b/b$, so that $KJ=L$ reads $Ad^{1+b}=bL$.
+(b) $\kappa=\Kmax$ exactly when $K(s_{\mathrm{pk}})J_0(s_{\mathrm{pk}})\le1$, because $K$ first attains $\Kmax$ at $s_{\mathrm{pk}}$. For $U(s)=1-s$ one has $J(s)=s^2/(4\nu^2)$ and $s_{\mathrm{pk}}=1-\eps$.
+(c) \emph{Lower bound.} Give the true size the bias $-g$ and size $M$ the adapted bias, of modulus at most $g$, that brings its mean reading as close to the true one as possible. The visible difference is $(u_R-u_M-2g)_+\le(1-u_M-2g)_+$, and the proof of Theorem~\ref{thm:lower} applies. \emph{Upper bound.} In cell $j$ let $P_j=1-U(T/(M_je^h))-g$ and $Q_j=\min\bigl(P_j,\,1-U(T/(M_je^a))+g\bigr)$, and let $\Lambda_j$ be the likelihood ratio of the loss $Q_j$ against the loss $P_j$. A member of the cell has mean loss reading at least $P_j$, so $\Lambda_j$ is a supermartingale. If the truth is $e^a$ times heavier, its mean loss reading is at most $1-U(T/(M_je^a))+g$, and the information rate is $(P_j-Q_j)^2/(2\nu^2)=\bigl(U(T/(M_je^a))-U(T/(M_je^h))-2g\bigr)_+^2/(2\nu^2)$. The rest of the argument is unchanged. The floor is $K(s_g)$ with $s_g=\sup\{s\le s_\eps:1-U(s)\le2g\}$.
+\end{proof}
+
+\section{White noise with a random-walk drift}\label{sec:drift}
+
+We prove Theorem~\ref{thm:drift}. Let $U(s)=1-s$, $s=T/m$, $\sigma=1-\eps$, $\ell=\ln R$, and observe $\dd Y=(u+b)\dd x+\nu\dd W$ with $b=b_0+\sqrt{q_0}\,B$, where $b_0$ is arbitrary and unknown. The limit is $\dd x\ge(T/m)\dd\ln T$ while $T<m\sigma$. The quantities $n=\nu^2L>0$ and $d=q_0L>0$ are fixed, $p\to0$, $R\to\infty$ and $\ln\ell=o(L)$. Let $\lambda=\sqrt{q_0}/\nu$; then $\kappa$ satisfies $\kappa^3=4n(1+\lambda\kappa)^2$. The probability $1-q$ of finishing is fixed.
+
+\subsection{Filter}
+For a deterministic gain $g_x$ let $E[f]$ solve $\dd E=\dd f-g_xE\dd x$. The map $E$ is linear in $f$, and every signal considered vanishes at $T=0$. With the Kalman gain $g_x=P(x)/\nu^2$, where $P'=q_0-P^2/\nu^2$, the innovation computed under the hypothesis that the loss is $H$ differs from the innovation under the true loss $H_0$ by $E[H-H_0]\dd x$, and the latter is $\nu$ times a Brownian motion.
+
+\subsection{Attainment}
+If $\kappa\ge\sigma$ use the pace $\min(T,\sigma)$, which is safe for every $m\ge1$. Let $\kappa<\sigma$ and $\kappa_1=(1+\delta)\kappa<\sigma$.
+
+\emph{Start.} Stay at $T=0$ for a time $x_0$ and estimate $b$ from a flat prior; thereafter the gain satisfies $\lambda\le g_x\le g_{\max}=\lambda\coth(\lambda x_0)$ and the law of later innovations does not depend on $b_0$. Raise $T$ to a small value $T_0$ at unit rate.
+
+\emph{Tests.} Take cells $[M_j,M_je^h)$. Then $H_j=T/(M_je^h)$ is the least loss in the cell and $rH_j$, with $r=e^{h-a}$, is the loss of a much heavier reference; let $h_j=E[H_j]$. Put $i_j=(1-r)^2h_j^2/(2\nu^2)$ and
+\[
+\ln\Lambda_j=\nu^{-2}\int(1-r)h_j\dd I_{H_j}-\int i_j\dd x,
+\]
+where $I_H$ is the innovation computed under the loss $H$, and drop the cell permanently when $\Lambda_j$ reaches $1/p$. The pace is $y=\max\bigl(\kappa_1,\ \max\{T/M_j: j \text{ live},\ T<M_je^h\sigma\}\bigr)$ (after the start).
+
+\emph{Safety.} If $m$ lies in cell $j$ its loss is $\gamma H_j$ with $1<\gamma\le e^h$. Filtering is linear, so the filtered loss is $\gamma h_j$, $\dd I_{H_j}=\nu\dd W-(\gamma-1)h_j\dd x$, and $\Lambda_j$ is a positive supermartingale; Ville's inequality bounds the probability of ever dropping the cell by $p$. While it is live, $y\ge T/M_j\ge T/m$. (For a general process filtering need not preserve the order of signals; proportionality is special to $U(s)=1-s$.)
+
+\emph{Information along the nominal path} of constant pace $\kappa_1$. The ratio $\rho=E[T]/T$ satisfies $\dd\rho/\dd x=(1-\rho)/\kappa_1-g_x\rho$, so $\rho\ge1/(1+g_{\max}\kappa_1)$ once this holds, which it does at the start if $T_0$ is small. Up to dose $\kappa_1M_j$,
+\[
+\int i_j\dd x\ \ge\ L(1-r)^2e^{-2h}\Bigl(1-\frac{T_0^2}{(\kappa_1M_j)^2}\Bigr)\frac{\kappa_1^3}{4n(1+g_{\max}\kappa_1)^2}\ \ge\ (1+c)L
+\]
+for $h$ small, then $a$ and $x_0$ large, then $T_0$ small, because $\kappa^3/(1+\lambda\kappa)^2$ increases in $\kappa$ and equals $4n$ at $\kappa$. A process at least $e^a$ times heavier than $M_j$ then leaves the cell live at that dose with probability at most $\exp(-c^2L/(4(1+c)))$. There are $O(\ell)$ cells and $\ln\ell=o(L)$, so with probability tending to one all are dropped in time. The nominal path is deterministic, so these events are defined on it, and off their union the actual path coincides with it, by causality, up to dose $\kappa_1me^{-a}$. After that only cells with $M_j>me^{-a}$ remain, the pace is at most $\max(\kappa_1,\sigma e^a)$ and the remaining range of $\ln T$ is bounded; the total time is $\kappa_1\ell+O(1)$.
+
+\subsection{Lower bound: reduction}
+Average over $b_0\sim\mathcal N(0,\nu^2\lambda)$. The gain is then exactly $\lambda$, and $E=E[T]$ solves $\dd E=\dd T-\lambda E\dd x$. Take the true size to be $R$. For the size $M=T/s$ the information against $R$ is at most $s^2zL$, where $z=(2\nu^2LT^2)^{-1}\int_0^xE^2$. Let $A_M$ be the event that the limit of size $M$ is violated while its information is below $(1-\eta)L$. As in the proof of Theorem~\ref{thm:lower}, $\PP_R(A_M)\le B_p((1-\eta)L)\to0$, exponentially in $L$, and over a grid of $O(\ell)$ sizes the union still has vanishing probability. So some path finishes with no event $A_M$, and on it, up to factors tending to one as $\eta$ and the grid spacing vanish, $\dd x\ge\min(\sigma,z^{-1/2})\dd t$ with $t=\ln T$. (If $z^{-1/2}<T/R$, so that no size in $[1,R]$ has that relative dose, use the limit of size $R$ itself.) To remove $\sigma$, replace $x$ by $x/\sigma$, $\lambda$ by $\lambda\sigma$, $n$ by $n/\sigma^3$ and $\kappa$ by $\kappa/\sigma$; the equation for $\kappa$ is unchanged. So we take $\sigma=1$ and $\kappa\le1$. With $\rho=E/T$ and $u=2n\lambda z$ one finds
+\begin{equation}\label{eq:ode}
+\rho'=1-\rho-\lambda y\rho,\qquad u'=-2u+\lambda y\rho^2,\qquad y\ge1\ \text{ or }\ y^2Z_0u\ge1,\qquad Z_0=\frac{2(1+\lambda\kappa)^2}{\lambda\kappa^3},
+\end{equation}
+where $'=\dd/\dd t$; note $1/(2n\lambda)=Z_0$ by the definition of $\kappa$. Moreover $0\le u\le\frac12$, since $\lambda\int E^2\dd x=\int E\dd T-E^2/2$.
+
+\subsection{Lower bound: verification}
+Put $p_1=1/(1+\lambda\kappa)$, $\mu=1/(1+2p_1)\in(\tfrac13,1)$, $\hat s=(1-\rho)/(\lambda\rho\kappa)$, $\xi=\rho/p_1$, $u^*=p_1(1-p_1)/2$ and $Z=\kappa^2Z_0u$; then $Z=1$ exactly when $u=u^*$. Let
+\[
+\mathcal V=g(\rho)-\frac{\mu}{\lambda p_1^2}(u-u^*)_+,\qquad g'(\rho)=\frac{Q}{\lambda\rho},\qquad
+Q=\begin{cases}0 & \rho\le p_1,\\ 1-2\mu\hat s^{-3}-\mu\xi^2 & \rho>p_1.\end{cases}
+\]
+
+\begin{lemma}\label{lem:verif}
+Along every path of \eqref{eq:ode}, $y+\mathcal V'\ge\kappa$ for almost every $t$.
+\end{lemma}
+
+\begin{proof}
+Let $N=\mu\1_{Z>1}$ and $\theta=1-Q-\xi^2N$. Then $y+\mathcal V'=\theta y+\kappa(\hat sQ+NZ)$ and $y\ge\kappa f$ with $f=\min(1/\kappa,Z^{-1/2})$. So it suffices that $\theta\ge0$ and $W=f\theta+\hat sQ+NZ\ge1$.
+\begin{itemize}
+\item $\hat s\ge1$, $Z\le1$: $\theta=1$, $Q=0$ and $W=f\ge1$ because $\kappa\le1$.
+\item $\hat s\ge1$, $Z>1$: $\xi\le1$, $\theta=1-\mu\xi^2\ge1-\mu>0$ and $W\ge Z^{-1/2}\theta+\mu Z$ (if $f=1/\kappa$ were smaller than $Z^{-1/2}$ then $Z<\kappa^2\le1$, which is excluded). The minimum of the right-hand side over $Z\ge1$ is $\theta+\mu\ge1$ if $\theta\le2\mu$, and $3(\theta/2)^{2/3}\mu^{1/3}\ge3\mu>1$ otherwise.
+\item $\hat s<1$: $\xi>1$ and $Q\le1-3\mu<0$. If $Z\le1$, then $\theta=1-Q>0$ and $W=f-Q(f-\hat s)\ge f\ge1$. If $Z>1$, then $\theta=2\mu\hat s^{-3}$, and minimising $2\mu\hat s^{-3}Z^{-1/2}+\mu Z$ over $Z$ gives $3\mu\hat s^{-2}$ at $Z=\hat s^{-2}$. So $W\ge3\mu\hat s^{-2}+\hat s(1-2\mu\hat s^{-3}-\mu\xi^2)=\mu\hat s^{-2}+\hat s(1-\mu\xi^2)$. With $\xi=(1+\lambda\kappa)/(1+\lambda\kappa\hat s)$ this is at least $1$ for all $\hat s>0$: after clearing denominators, the difference is a positive factor times $(\rho/p_1-1)^2$ times $\rho^3-(3-2p_1)\rho^2+(1-4p_1^2)\rho/p_1+1+2p_1$, which is positive on $(0,1]$.\qedhere
+\end{itemize}
+\end{proof}
+
+\begin{proof}[Completion of the proof of the lower bound]
+A controller may hold the dose while time runs. Parametrise by $x$ instead of $t$; then $\rho,u,t$ are absolutely continuous, $\dd\rho=(1-\rho)\dd t-\lambda\rho\dd x$ and $\dd u=-2u\dd t+\lambda\rho^2\dd x$. On a pause $\dd t=0$ and $\dd x+\dd\mathcal V=(1-Q-\xi^2N)\dd x=\theta\dd x\ge0$; where $\dd t>0$, Lemma~\ref{lem:verif} applies. Hence $\dd x+\dd\mathcal V\ge\kappa\dd t$ in all cases. Now $\mathcal V$ is bounded above. For $t\ge0$, the bound $u\le\frac12$ bounds the pace from below by some $y_0>0$, so $\rho(1)\le\rho_{\max}<1$ and $\mathcal V$ is bounded below at $t=1$. Integrating from $t=1$ to $\ln(R\sigma)$ gives $\int y\dd t\ge\kappa\ln R-C$. If $\kappa\ge\sigma$, reduce $n$ and $d$ by a common factor until $\kappa$ is just below $\sigma$; the original data are obtained from the new ones by adding independent white noise and drift, so the price of the original problem is at least that of the new one.
+\end{proof}
+
+\section{A discrete-time form}\label{sec:discrete}
+
+The following version is verified in Lean~4 from the definition of the model onwards. Log-dose and log-size lie on a grid. The sizes are $m=0,1,2,\dots$ and the target level is $S\ge1$. At each time step the controller, which may be randomised through a finite random seed, chooses a level no lower than the previous one, using past readings only; it may pause or jump. At relative level $r$ (dose level minus size) a reading is either positive with probability $\theta(r)<1$, or Gaussian with mean $-H(r)$ and variance $v>0$, where $\theta$ and $H$ are nondecreasing and vanish for $r<0$. Put
+\[
+J(s)=\sum_{r=0}^{s}-\ln(1-\theta(r))\qquad\text{or}\qquad J(s)=\sum_{r=0}^{s}\frac{H(r)^2}{2v}
+\]
+respectively. The limit requires at least $Lk(r)$ time steps at every relative level $r<S$ on the way up, where $k$ is nondecreasing and vanishes for $r<0$; skipping a level with $k(r)>0$ violates it. Size $m$ is finished when level $m+S$ is reached, and the allowed failure probability is $p=e^{-L}$. Put
+\[
+\kappa^*=\max_{0\le s<S}\min\Bigl(k(s),\frac1{J(s)}\Bigr),\qquad 1/0=\infty .
+\]
+
+\begin{theorem}[Discrete form]\label{thm:discrete}
+Let $\delta>0$ and $0<q<1$. There are $L_0$ and $M_0$ such that for every $L\ge L_0$:
+\begin{enumerate}
+\item[\textup{(a)}] there is a controller, not told the size, which for every size $m$ violates the limit with probability at most $e^{-L}$ and finishes within $\lceil(\kappa^*+\delta)L(m+M_0)\rceil$ steps with probability at least $1-q$;
+\item[\textup{(b)}] every controller, adaptive or randomised, which violates the limit with probability at most $e^{-L}$ for all sizes up to $m$ and finishes size $m$ within $N$ steps with probability at least $1-q$ has $N\ge(\kappa^*-\delta)Lm$.
+\end{enumerate}
+\end{theorem}
+
+The proof is the Lean development described in Section~\ref{sec:formal}; it follows the structure of the proofs of Theorems~\ref{thm:lower}--\ref{thm:all}. For the counting sensor, as the grid is refined, the suitably scaled $\kappa^*$ converges to the constant $\kappa$ of Theorem~\ref{thm:sharp}. This is a statement about the constants only and does not by itself yield the continuum theorem.
+
+\section{Numerical illustration}\label{sec:numerics}
+
+For $U(s)=1-s$, $\eps=0.05$ and a Gaussian reading of the state we simulated a simplified controller, which tests each size on a grid against the largest one, with Euler steps of $0.01$ in log-dose and size grid $0.02$, taking the true size to be the largest. Table~\ref{tab:sim} reports the growth of the completion time between $\ln R=6$ and $\ln R=13$ from $160$ runs at each size. The additive terms are not small: at $\ln R=6$ the completion time itself considerably exceeds $\kappa\ln R$. These computations illustrate the theorems and prove nothing.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{llccc}
+\toprule
+$\nu$ & $p$ & $\kappa$ & growth of the mean & growth of the 90th percentile\\
+\midrule
+$0.01$ & $10^{-2}$ & $0.123$ & $0.121$ & $0.134$\\
+$0.05$ & $10^{-2}$ & $0.358$ & $0.353$ & $0.390$\\
+$0.02$ & $10^{-3}$ & $0.223$ & $0.220$ & $0.226$\\
+$0.1$ & $10^{-4}$ & $0.717$ & $0.705$ & $0.737$\\
+$0.05$ & $10^{-6}$ & $0.517$ & $0.517$ & $0.552$\\
+$0.05$ & $10^{-12}$ & $0.651$ & $0.649$ & $0.667$\\
+\bottomrule
+\end{tabular}
+\caption{Simulated growth of the completion time per unit of $\ln R$, compared with the constant $\kappa$ of Theorem~\ref{thm:sharp}.}\label{tab:sim}
+\end{table}
+
+For Theorem~\ref{thm:drift}, dynamic programming over all varying paces of the reduced two-variable system \eqref{eq:ode} reproduces $\kappa$ to within $0.1\%$ for six parameter pairs.
+
+\section{Formal verification and limitations}\label{sec:formal}
+
+The accompanying Lean~4 development, using Mathlib, depends only on the standard axioms of Lean's logic. Its coverage of the statements above is as follows.
+\begin{itemize}
+\item \emph{Fully formalised:} Lemma~\ref{lem:kernel}, on a finite interval with the earlier mass collected at its left end, and Proposition~\ref{prop:alive} for integrable paces; Theorem~\ref{thm:discrete}.
+\item \emph{Discrete-time counterparts, not proofs of the continuous-time statements:} Theorem~\ref{thm:lower}, for Bernoulli readings with constant $pe^c$ and for Gaussian readings with $\exp(-(\sqrt L-\sqrt c)^2)$, which has the same leading exponent as $B_p(c)$ but differs from it; Theorems~\ref{thm:sharp} and~\ref{thm:all} through Theorem~\ref{thm:discrete}, for nondecreasing demand, with completion in probability (bounds on the mean completion time only for Bernoulli readings, the lower one for controllers that finish on every path); the safety of likelihood-ratio exclusion for adaptive designs.
+\item \emph{Partially formalised:} Theorem~\ref{thm:drift}: the verification inequality of Lemma~\ref{lem:verif} and its integration along absolutely continuous paths without pauses. The limit of the grid constants is formalised under additional regularity assumptions, and the passage from the two probabilistic bounds to the limit with the bounds as hypotheses.
+\item \emph{Conventional proof only:} the continuous-time sensors, the passage from the grid to the continuum for controllers, sensors that are not silent at very small doses, Corollary~\ref{cor:cons}, and the reduction of Theorem~\ref{thm:drift} to the system \eqref{eq:ode} together with its attainment.
+\end{itemize}
+
+\emph{Limitations.} The analysis concerns one known scalar dose and one unknown scale with $U$ known. The sharp law requires both $\ln R$ and $\ln(1/p)$ to be large; for fixed $p$ only the lower bound of Theorem~\ref{thm:lower} is available.
+
+\emph{Literature.} The statements about Chernoff~\cite{Chernoff} and Albert~\cite{Albert} above are based on an examination of the original texts. For Graves and Lai, the 1994 technical report~\cite{GravesLaiTR} (Stanford record: \url{https://purl.stanford.edu/qc161nn5934}), a predecessor of the journal article, was examined with AI assistance, including its equation~(2.5), its Theorems~1--3 and its adaptive control construction. Of the final journal edition~\cite{GravesLai} only the abstract was examined, so differences between the two versions have not been checked. The works of Wald~\cite{Wald}, Lai and Robbins~\cite{LaiRobbins}, El-Yaniv et al.~\cite{ElYaniv} and Radner and Stiglitz~\cite{RadnerStiglitz} are cited on the basis of later accounts. This survey is not a comprehensive priority search.
+
+\subsection*{AI disclosure}
+This research was conducted with substantial AI assistance in mathematical discovery, proof development, formal verification, and manuscript preparation.
+
+\bibliographystyle{amsplain}
+\bibliography{references}
+\end{document}

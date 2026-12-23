@@ -1,0 +1,225 @@
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,mathtools,microtype,booktabs,graphicx}
+\usepackage[margin=1.05in]{geometry}
+\usepackage[hidelinks]{hyperref}
+\ifdefined\pdfinfoomitdate\pdfinfoomitdate=1\fi
+\hypersetup{pdftitle={Sharp Limits of Passive Impact Absorption When the Mass Is Unknown},pdfauthor={The Blank Beyond}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\dd}{\,\mathrm d}
+\newcommand{\eps}{\varepsilon}
+
+\title[Passive impact absorption with unknown mass]{Sharp Limits of Passive Impact Absorption When the Mass Is Unknown}
+\author{The Blank Beyond}
+\subjclass[2020]{70Q05, 49K15, 74M20, 68W27}
+\keywords{impact isolation, shock absorber, unknown mass, minimax optimal control, memoryless force law, variable orifice, formal verification}
+\date{}
+
+\begin{document}
+
+\begin{abstract}
+A passive absorber must remove all but a fraction $\eps$ of a body's kinetic energy within a fixed stroke, using a retarding force that depends continuously on position and velocity and on nothing else. The mass is known only up to a factor $R$, and the arrival speed may vary. We ask how close the worst-case peak deceleration can come to that of ideal constant deceleration. Let $\eps\le1/e$. If the set of arrival energies contains an interval of ratio $R$, the optimal ratio is exactly $1+(\ln R)/e-\eps$, attained by an orifice whose area varies along the stroke. If it contains no such interval, the optimal ratio is strictly smaller, and a force law defined by an ordinary differential equation achieves less than the former value. For every finite mass range the price is at most $1+\ln\Gamma-\eps$, where $\Gamma$ is the ratio of the extreme squared speeds, and when the speeds fill the whole interval this value is approached as $R\to\infty$. A single exact bit about the arrival speed, stored at contact, removes the price entirely. If the arrival speed is known but the controller of a variable orifice afterwards sees only position and a speed reading which may drift by a factor $e^{\pm1/4}$, it does no better than a fixed orifice. The principal statements are verified in Lean~4. No priority is claimed: some closely related literature, including a book chapter on this problem, has not been examined.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+A buffer, a landing-gear strut or a packaging insert must stop whatever strikes it. Its force can depend on where the body is and how fast it moves, but not on what the body weighs. A designer who knows the mass and the speed uses constant deceleration. We ask what is lost, in the worst case, when they are not known.
+
+\subsection{Related work}
+Optimal protection from shock and impact is a long-standing subject; see the monographs~\cite{SevinPilkey,BalandinBook}. Balandin~\cite{Balandin88} treats shock isolators for an object of incompletely prescribed mass, optimising within a restricted family of isolators at a specified initial impact speed, rather than over general memoryless force laws under joint uncertainty in mass and speed. Kulagin and Prourzin~\cite{KulaginProurzin} maximise the admissible range of masses under prescribed displacement and load constraints, with separate damping and elastic characteristics. Section~8 of the review of Balandin, Bolotnik and Pilkey~\cite{BalandinReview} describes the optimisation of restricted spring and damper characteristics and refers to the book~\cite{BalandinBook} for its solution. That book contains a chapter, ``Optimization of shock isolators for an object with incompletely prescribed mass'' (pp.~175--196 in the print table of contents; the DOI record of the electronic edition gives pp.~207--228). In the relevant sections of the 1998 review of the same authors~\cite{BalandinReview98} we identified no equivalent of the exact bound of Theorem~\ref{thm:one} or of the dependence on overlap of arrival energies in Theorem~\ref{thm:two}. We have examined neither the chapter nor the monograph of Sevin and Pilkey~\cite{SevinPilkey}, and either may contain results close to, or the same as, these theorems. We therefore make no claim of priority.
+
+The number $1+\ln\Gamma$ and the exponential profile behind it are known from one-way trading and online knapsack problems~\cite{ElYaniv,CaoSunTsang}. What is particular here is that the lower bound for the trading problem does not apply directly: at finite $R$ it would give too large a value, and the reduction from a force field on the $(x,v)$-plane to a single threshold has to be proved.
+
+\section{Formulation}\label{sec:form}
+
+Take the stroke to be $1$, let $u=v^2$ be the squared speed and put $\Phi=2F$, where $F$ is the retarding force. A body of mass $m$ arriving with $u(0)=u_0$ obeys $\dd u/\dd x=-\Phi(x,u)/m$. A \emph{memoryless law} is a function $\Phi\ge0$ on $[0,1]\times(0,\infty)$, continuous and locally Lipschitz in $u$. The masses form the interval $[1,R]$, and the arrivals a compact set $A\subset(0,\infty)$ of values $u_0$, the same for all masses. A law has \emph{ratio} $\rho$ if on every motion
+\[
+\text{(limit)}\quad\Phi\le\rho\,m\,u_0,\qquad\qquad\text{(stop)}\quad u(1)\le\eps\,u_0,
+\]
+where $0<\eps<1$ is fixed. A body that reaches $u=0$ has stopped. In these units $u_0$ is the constant deceleration that stops the body exactly at the end of the stroke, so that $\rho$ compares the peak retarding deceleration with that ideal. Let $\rho^*$ be the infimum of achievable ratios. Gravity and drive forces are excluded.
+
+Let $G(T)=\min_{1\le m\le R}m e^{T/m}$, with minimiser $\mu(T)=\min(\max(T,1),R)$; thus $G(T)$ equals $e^T$ on $[0,1]$, $eT$ on $[1,R]$ and $Re^{T/R}$ beyond. Let $N=R\ln(1/\eps)$ and
+\[
+I=\int_0^N\frac{\dd T}{G(T)}=1+\frac{\ln R}{e}-\eps\qquad(\eps\le1/e).
+\]
+Since $(\ln G)'=1/\mu\ge1/R$, the function $G(T)e^{-T/R}$ is nondecreasing.
+
+\emph{The orifice.} Let $\tau'=I\,G(\tau)$ with $\tau(0)=0$, so that $\tau(1)=N$. The law $\Phi=I\,G(\tau(x))\,u$ is quadratic in speed: an orifice of varying area. Bodies move as $u=u_0e^{-\tau/m}$, hence $\Phi=I\,G(\tau)e^{-\tau/m}u_0\le I\,m\,u_0$ and $u(1)\le\eps u_0$. It therefore has ratio $I$ for every arrival set.
+
+\section{The exact price}\label{sec:exact}
+
+\begin{theorem}[Energy overlap]\label{thm:one}
+Let $\eps\le1/e$ and suppose that $A\supseteq[a,Ra]$ for some $a>0$. Then $\rho^*=I=1+(\ln R)/e-\eps$.
+\end{theorem}
+
+For arrival speeds in $[v_{\min},v_{\max}]$ the hypothesis reads $v_{\max}^2\ge Rv_{\min}^2$: every mass can then arrive with every energy between fixed bounds.
+
+\begin{proof}
+The orifice gives $\rho^*\le I$. Suppose a law $\Phi$ has ratio $\rho<I$ and take $r\in(\rho,I)$. Let $\tau'=rG(\tau)$, $\tau(0)=0$. Since $\int_0^{\tau}\dd T/G=rx<I$, the function $\tau$ exists on $[0,1]$ and $\tau(1)<N$. Let $z$ be the motion of the body $(R,a)$; for a body $p=(m,u_0)$ with $a\le u_0\le Ra/m$ let $u_p$ be its motion and $v_p=u_0e^{-\tau/m}$.
+
+\emph{Claim.} If $v_p(x)\ge z(x)$ then $u_p(x)\ge v_p(x)$.
+
+\emph{Step 1.} Suppose the claim holds at $x$ for all $p$. Applied to $p=(R,a)$ it gives $z(x)\ge ae^{-\tau/R}$. Let $w\ge z(x)$ with $wG(\tau)\le Ra$. Put $m'=\mu(\tau)$ and $u_0'=we^{\tau/m'}$. Then $m'u_0'=wG(\tau)\le Ra$ and $u_0'\ge ae^{\tau/m'-\tau/R}\ge a$, so $(m',u_0')$ is one of our bodies, with $v=w$ at $x$, and by the claim it is at or above $w$. The body $(m',a)$ is lighter than $(R,a)$ and starts equal, so it is at or below $z(x)\le w$. By continuity in the initial value some body $(m',u_0'')$ with $a\le u_0''\le u_0'$ is exactly at $w$. The limit gives
+\begin{equation}\label{eq:key}
+\Phi(x,w)\le\rho m'u_0''\le\rho m'u_0'=\rho\,wG(\tau)<r\,wG(\tau).
+\end{equation}
+This applies to $w=v_p(x)\ge z(x)$, because $v_pG(\tau)\le v_pme^{\tau/m}=mu_0\le Ra$. It also holds at $w=z(x)$: if $zG(\tau)>Ra$, the limit for $(R,a)$ itself gives $\Phi(x,z)\le\rho Ra<\rho zG(\tau)$. Hence $(\ln z)'=-\Phi(x,z)/(Rz)>-rG/R\ge(\ln v_p)'$ for every $p$, and $u_p'>v_p'$ wherever $u_p=v_p\ge z$.
+
+\emph{Step 2.} Let $x^*$ be the supremum of the points up to which the claim holds for every $p$. It holds at $0$, and at $x^*$ because $v_p/z$ is decreasing on $[0,x^*)$. Suppose $x^*<1$. Take $x_n\downarrow x^*$ and bodies $p_n\to p$ with $v_{p_n}(x_n)\ge z(x_n)$ and $u_{p_n}(x_n)<v_{p_n}(x_n)$. The strict inequality for $(\ln z)'$ persists near $x^*$, so $v_{p_n}\ge z$, and hence $u_{p_n}\ge v_{p_n}$, at $x^*$, and in the limit $u_p\ge v_p\ge z$ there. If $u_p>v_p$ at $x^*$, continuity gives a contradiction. If $u_p=v_p$, then $(u_p-v_p)'>0$ at $x^*$, so $(u_{p_n}-v_{p_n})'>0$ on a common neighbourhood, again a contradiction. This proves the claim.
+
+Consequently $z(1)\ge ae^{-\tau(1)/R}>ae^{-N/R}=\eps a$, contrary to the stop condition. Hence $\rho\ge I$.
+\end{proof}
+
+\begin{theorem}[The condition is necessary]\label{thm:two}
+Let $\eps\le1/e$ and $R>1$. If $A$ contains no interval $[a,Ra]$, then $\rho^*<I$.
+\end{theorem}
+
+\begin{proof}
+\emph{An extremal law.} Let $Q=[1,R]\times A$, and for $q\in Q$ let $m_q,w_q$ be its mass and arrival value. Fix $C>R/\eps$ and $r>0$. In the Banach space of continuous functions on $Q$ solve
+\[
+U_q'=-\frac{1}{m_q}\Phi(x,U_q),\quad U_q(0)=w_q,\qquad\Phi(x,w)=r\min\Bigl(Cw,\ \min_{q\in Q}\bigl[m_qw_q+C|w-U_q(x)|\bigr]\Bigr),
+\]
+with $Cw$ replaced by $0$ for $w<0$. The right-hand side is Lipschitz in $U$, so there is a unique solution on $[0,1]$. The function $\Phi$ is continuous, nonnegative and $rC$-Lipschitz in $w$, so $U_q$ is the motion of body $q$ under $\Phi$, and taking body $q$ itself in the minimum gives $\Phi(x,U_q)\le r\,m_qw_q$. Thus the limit holds with ratio $r$, \emph{whatever $r$ is}; only the stop condition remains.
+
+\emph{At $r=I$ every body is at least as low as under the orifice:} $U_q\le w_qe^{-\tau/m_q}$. While this holds, $m_qw_q\ge U_qm_qe^{\tau/m_q}\ge U_qG(\tau)$, so that, as $C\ge G$ on $[0,N]$,
+\begin{equation}\label{eq:chain}
+m_qw_q+C|w-U_q|\ \ge\ GU_q+C|w-U_q|\ \ge\ Gw .
+\end{equation}
+Thus $\Phi(x,w)\ge I\,G(\tau)\,w$, and $U_q$ falls at least as fast as the orifice motion. (Formally, replace $w_q$ in the minimum by the larger of $w_q$ and $U_qe^{\tau/m_q}$, solve, and observe that the replacement never acts.)
+
+\emph{Equality.} So $U_q(1)\le w_qe^{-N/m_q}\le\eps w_q$, strictly if $m_q<R$. Suppose $U_{(R,a)}(1)=\eps a$ for some $a\in A$. Then $U_{(R,a)}=ae^{-\tau/R}$ and $\Phi=I\,G\,U_{(R,a)}$ along the whole motion. Take $s\in[1,R]$; it is a value of $\tau$ because $N\ge R$. There the minimum is attained at some $q$ with equality throughout~\eqref{eq:chain}: $U_q=w$, because $C>G$, and $m_qe^{\tau/m_q}=G(\tau)$, so $m_q=s$ and $w_q=U_qe=ae^{1-s/R}$. Hence $ae^{1-s/R}\in A$, and the body $(s,ae^{1-s/R})$ has followed its orifice motion up to $\tau=s$. The argument can be repeated from it for $s'<s$, giving $ae^{1-s/R}e^{1-s'/s}\in A$, and so on. Along $s_k=R\theta^k$, $\theta<1$, we obtain $ae^{n(1-\theta)}\in A$ as long as $R\theta^n\ge1$, that is, for $n(1-\theta)\le(1-\theta)\ln R/\ln(1/\theta)$. Letting $\theta\to1$, these points become dense in $[a,Ra]$, and $A$ is closed. So $[a,Ra]\subseteq A$, contrary to the assumption.
+
+Therefore $\max_qU_q(1)/w_q<\eps$ by compactness, and by continuity in $r$ the same holds for some $r<I$.
+\end{proof}
+
+For speeds filling an interval the transition is thus exactly at $v_{\max}/v_{\min}=\sqrt R$.
+
+\section{Unlimited mass}\label{sec:unlimited}
+
+Let $A=[\lambda,1]$ and $\Gamma=1/\lambda$, the ratio of extreme squared speeds.
+
+\begin{theorem}[Price of total ignorance of mass]\label{thm:three}
+For every finite $R$, $\rho^*\le1+\ln\Gamma-\eps$. Conversely, let $n\ge1$, $d=(\ln\Gamma)/n$ with $e^{-d}\ge\eps$, and let $S_i$ be a sum of $i$ independent unit exponential variables. Then
+\[
+\rho^*\ \ge\ 1-\eps+(1-e^{-d})\sum_{i=1}^n\PP(S_i\le\ln R-id).
+\]
+Consequently $0\le1+\ln\Gamma-\eps-\rho^*\le\bigl((\ln\Gamma)^2/2+o(1)\bigr)/\ln R$ as $R\to\infty$.
+\end{theorem}
+
+\begin{proof}
+\emph{Upper bound.} For $\eps'<\eps$ let $\rho=1+\ln\Gamma-\eps'$, $s(0)=1$, $s'=-\rho\max(s,\lambda)$, so that $s(1)=\eps'\lambda$, and let $\Phi=\kappa(u-s(x))_+$. A body coasts until $s$ comes down to $u_0$. Thereafter $y=u-s$ satisfies $y'=-(\kappa/m)y+|s'|$ with $y=0$ at the start, so $\Phi/m=\kappa y/m$ is a weighted average of past values of $|s'|$. Since $|s'|$ is nonincreasing, it never exceeds its value at joining, $\rho u_0$. As $\kappa\to\infty$, $y(1)\to0$.
+
+\emph{Lower bound.} Put $\beta=1-e^{-d}$ and $a_j=\lambda e^{jd}$. Let $\sigma_j(M)$ be $\rho$ times the first $x$ at which the motion of $(M,a_j)$ reaches $a_{j-1}$; it does so, since $u(1)\le\eps a_j\le a_{j-1}$. Let $p$ be that motion and $t_m$ the motion of $(m,a_{j+1})$, $m\le M$. While $p\le t_m$, mass $m$ passes through the same point with an arrival in $[a_j,a_{j+1}]$, so $\Phi\le\rho\,m\,a_{j+1}$. With $c=ma_{j+1}/(Ma_j)$ the braking of $p$ in units of $\rho a_j$ is therefore at most the least $c\in[e^d/M,1]$ with $p\le t_m$; and $p$ cannot be above $t_m$ before $t_m$ has come down to $a_j$. Integrating over $c=e^{-w}$ gives
+\[
+\sigma_j(M)\ge\beta+\int_0^{\ln M-d}\min\bigl(\sigma_j(M),\sigma_{j+1}(Me^{-d-w})\bigr)e^{-w}\dd w .
+\]
+Induction over the levels gives $\inf_{M'\ge M}\sigma_j(M')\ge\beta\sum_{i<k}\PP(S_i\le\ln M-id)$ for $j\le n-k+1$ (with $S_0=0$); both terms in the minimum are at least the bound of the previous level at $Me^{-d-w}$, which is monotone in its argument. For $(R,\lambda)$, with $\sigma_0$ equal to $\rho$ times the first $x$ at which $u=\eps\lambda$, the same integration gives $\sigma_0\ge1-\eps+\int_0^{\ln R-d}\min\bigl(\sigma_0,\sigma_1(Re^{-d-w})\bigr)e^{-w}\dd w$, and induction again gives the stated bound for $\rho\ge\sigma_0$. For the rate, take $n=\lfloor\ln R-\ln\Gamma-2\sqrt{\ln R\,\ln\ln R}\rfloor$, for which every probability is $1-O((\ln R)^{-2})$ and $n(1-e^{-d})\ge\ln\Gamma-(\ln\Gamma)^2/(2n)$.
+\end{proof}
+
+\section{What removes the price}\label{sec:remove}
+
+\begin{theorem}[One bit]\label{thm:bit}
+Let the device store one of two states at contact, chosen from the arrival speed, and then apply the memoryless law of that state. If the speed is read exactly, every ratio above $1-\eps$ is achievable for all masses in $[1,R]$ and all arrival values $u_0>0$.
+\end{theorem}
+
+\begin{proof}
+Fix $w>0$ and let the state be the parity of $\lfloor(\ln u_0)/w\rfloor$. Each state then faces arrivals in clusters $[b_ke^{-w},b_k]$ of logarithmic length $w$, separated by gaps of logarithmic length $w$. Let $\sigma'=-(1+w)\max(\sigma,e^{-w})$, $\sigma(0)=1$, and give cluster $k$ the roof $s_k=b_k\sigma(x)$. The roofs are proportional and never cross. Choose $\theta>0$ with $1+2\theta<e^w$, put $v=(u-s_k)/(\theta s_k)$ and $\Phi=|s_k'|f(v)$, where $f$ vanishes for $v\le0$, rises linearly to $P\ge R(1+\theta)$ at $v=1$ and falls to $0$ at $v=2$. The layers for different $k$ are disjoint. A body of cluster $k$ lies above all lower layers and meets $s_k$ when $|s_k'|\le(1+w)u_0$; thereafter $v'=(|s_k'|/(\theta s_k))(1+\theta v-f(v)/m)$ keeps $v\in[0,1]$ and $f/m\le1+\theta v$, so that $\Phi/m\le(1+\theta)(1+w)u_0$. Cutting the stroke where $(1+\theta)\sigma=\eps e^{-w}$ and rescaling gives ratio $(1+\theta)(1+w)-\eps$. Let $w,\theta\to0$.
+\end{proof}
+
+A device built in this way has no margin at the edges of the clusters, and near $u=0$ its layers accumulate; it is continuous for $u>0$, which is all the definition requires. An error made at contact costs a constant (Appendix~\ref{app:latch}). An error that persists is different.
+
+\begin{theorem}[A drifting speed reading]\label{thm:valve}
+Let $\Phi=Hu$, where $H\ge0$ is set by a controller which knows the position $x$, its own past commands and the readings $u\,e^{e(x)}$, with $|e(x)|\le g$ chosen adversarially at every moment, but which has neither a clock nor a force sensor, and suppose the closed-loop motions exist. Let the arrival speed be known, the masses range over $[1,R]$ and $\eps\le1/e$. If $g\ge\frac12$ the best ratio is exactly $I$: no such controller beats a fixed orifice.
+\end{theorem}
+
+\begin{proof}
+The orifice attains $I$ without using the readings. The controller is deterministic; a randomised one is covered if it must meet the requirements for every outcome of its randomisation. Let $u_0=1$ and feed the reading $e^{-g}$ for as long as $\tau=\int H\le R$. The commands then form a single function $H(x)$, the same for every mass $m$ with $\tau\le2gm$, for which this reading is legitimate because $u=e^{-\tau/m}$ lies in $[e^{-2g},1]$. So $H\le\rho\,me^{\tau/m}$ for every $m\in[1,R]$ with $m\ge\tau/(2g)$, a set containing $\mu(\tau)$ since $2g\ge1$. After $\tau$ has reached $R$ continue with the exact readings of the body of mass $R$, for which the limit reads $H\le\rho Re^{\tau/R}=\rho G(\tau)$. So $\tau'\le\rho G(\tau)$ throughout one run in the world of mass $R$. The stop condition gives $\tau(1)\ge N$, hence $\rho\ge I$.
+\end{proof}
+
+\section{Further results}\label{sec:further}
+
+Let $A=[\lambda,1]$ and $\eps\le1/e$. Proofs are given in the appendices.
+
+\emph{A second bound at moderate $R$.} If $1<\Gamma<R$ and $G(T_1)=\Gamma e^{T_1/R}$, then $\rho^*\ge\int_0^{T_1}\dd T/G+e^{-T_1/R}-\eps$. Consequently $\rho^*=1+\ln\Gamma-\eps+O(\ln^2\Gamma)$ as $\Gamma\to1$ for each fixed $R>1$ (Appendix~\ref{app:two}).
+
+\emph{A noisy bit.} If $\ln u_0$ is read at contact with adversarial error up to $\pm g$, over unlimited speeds, the best ratio of a device with $K\ge2$ stored states tends to $1+2gK/(K-1)-\eps$ as $R\to\infty$; at finite $R$ such a device beats every memoryless one if $2gK/(K-1)<\ln R$, and none does if $2gK/(K-1)>\ln R$ (Appendix~\ref{app:latch}).
+
+\emph{Power.} Let $\Phi$ take either sign, with $\Phi\ge-K_0u$ for some finite $K_0$, only deceleration being limited. For $\lambda R\le1$ put $\eps'=\max(\eps,(I+\eps)R\lambda)$. If $\eps'\le1/e$ then every such law has ratio at least $1+(\ln R)/e-\eps'$. In particular, once $\Gamma\ge(I+\eps)R/\eps$, power gains nothing (Appendix~\ref{app:power}). A constant thrust near rest is not covered.
+
+\section{Computation}\label{sec:computation}
+
+An independent greedy march computes a monotone force law and reproduces $I$ to within $1.2\%$ when the overlap condition holds ($1.814$ against $1.827$ at $R=10$, $\Gamma=10$, $\eps=0.02$), and gives smaller values when it fails. With the extremal law of Theorem~\ref{thm:two} on refined finite grids at $R=3$, the apparent gain over $I$ halves with every refinement for $\Gamma=3$ and $4$ and persists for $\Gamma=1.5$. For $\Gamma=2.2$ and for two sets of speeds with gaps, where Theorem~\ref{thm:two} also predicts a gain, the apparent gain is still decreasing on the finest grids used, so these computations do not resolve it. These computations illustrate the theorems and prove nothing. Figure~\ref{fig:price} shows the exact price with computed values.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.78\linewidth]{figure-price.pdf}
+\caption{The exact price $1+(\ln R)/e-\eps$ under energy overlap, the upper bound $1+\ln\Gamma-\eps$ for $\Gamma=4$, and values computed by the greedy march for $\Gamma=4$ and for overlapping speed ranges, $\eps=0.02$.}\label{fig:price}
+\end{figure}
+
+\section{Formal verification and limitations}\label{sec:formal}
+
+The accompanying Lean~4 development, using Mathlib, depends only on the standard axioms of Lean's logic. For force laws continuous and locally Lipschitz in speed it covers the following.
+\begin{itemize}
+\item Theorem~\ref{thm:one} for general arrival sets with the overlap condition, and Theorem~\ref{thm:two} for masses $[1,R]$ and compact sets of positive arrivals. Both are also proved for laws that are merely continuous, where motions need not be unique; the proofs written above are for locally Lipschitz laws.
+\item The lower bounds and the attaining device of Theorem~\ref{thm:three}, together with the stated rate, and the second bound of Appendix~\ref{app:two} as an inequality.
+\item Theorem~\ref{thm:bit}, and the noisy-latch and powered statements of the appendices (the powered bound in its main case).
+\item Theorem~\ref{thm:valve}: the lower bound for causal controllers with measurable commands, including the argument about what the controller can observe, with arrival value $1$, finitely many random seeds, and the assumption that the closed loop of the heaviest body can be continued after the frozen reading. Attainment by the orifice is formalised for controllers with continuous commands. For $g<\frac12$ only the lower bound of Appendix~\ref{app:drift} is formalised.
+\end{itemize}
+The expansion as $\Gamma\to1$, the upper bound of Appendix~\ref{app:drift} and the computations of Section~\ref{sec:computation} are not formalised.
+
+\emph{Limitations.} The model is one-dimensional with a rigid body, force applied without delay, and no friction or rebound. Below the threshold the optimal ratio is not known in closed form. When the condition of Theorem~\ref{thm:two} fails only slightly the gain is very small.
+
+\emph{Literature.} Of the sources bearing most directly on the question, Balandin's paper~\cite{Balandin88}, the relevant sections of Kulagin and Prourzin~\cite{KulaginProurzin} and Section~8 of~\cite{BalandinReview} and the relevant sections of~\cite{BalandinReview98} have been examined, with AI assistance. The book~\cite{BalandinBook}, including its chapter on objects of incompletely prescribed mass, and the monograph~\cite{SevinPilkey} have not. This survey is not a comprehensive priority search.
+
+\appendix
+
+\section{The two-phase bound}\label{app:two}
+
+Let $D(T)=1/G(T)$, let $U$ be the motion of $(R,\lambda)$, and let $T$ solve $T'=\max\{\Phi(x,u)/u:U(x)\le u\le\max(U(x),D(T))\}$, $T(0)=0$. As long as $U\le D(T)$, every state in this band is reached by the body of mass $\mu(T)$ from an admitted arrival. Indeed, trace it back from $(x,u)$; along the path $\ln w-\ln D(T)$ is nondecreasing, because $(\ln G)'=1/\mu$ is nonincreasing in $T$, so the path stays under $D(T)$, and it stays above $U$ because it is lighter; hence it arrives between $\lambda$ and $1$. Moreover $(\ln w)'\ge-T'/\mu$ on it, so its arrival value is at most $ue^{T/\mu}$, and the limit gives $\Phi(x,u)\le\rho\mu ue^{T/\mu}=\rho uG(T)$. Hence $T'\le\rho G(T)$. Also $U\ge\lambda e^{-T/R}$. If $T$ reaches $T_1$ while the band is open, the time used is at least $\rho^{-1}\int_0^{T_1}\dd T/G$, after which $U\ge\lambda e^{-T_1/R}$ must lose $\lambda(e^{-T_1/R}-\eps)$ at a rate at most $\rho\lambda$. If the band closes earlier, at $T_e<T_1$ with $U=1/G(T_e)$, the same count gives $\rho\ge\int_0^{T_e}\dd T/G+\Gamma/G(T_e)-\eps$. The function $T\mapsto\int_0^T\dd T/G+\Gamma/G(T)$ has derivative $(1-\Gamma/\mu(T))/G\le0$ on $[0,T_1]$, since $\mu(T)\le\mu(T_1)\le\Gamma$ there, and its value at $T_1$ is $\int_0^{T_1}\dd T/G+e^{-T_1/R}$. So the bound holds in both cases. If $T$ stays below $T_1$ and the band stays open up to $x=1$, then $U(1)\ge\lambda e^{-T_1/R}>\eps\lambda$, contrary to the stop condition.
+
+For the consequence, fix $R>1$. For $\Gamma$ near $1$ one has $T_1\le1$, where $G=e^T$, so $T_1=R\ln\Gamma/(R-1)$ and the bound is $1-e^{-T_1}+e^{-T_1/R}-\eps=1+T_1-T_1/R+O(T_1^2)-\eps=1+\ln\Gamma-\eps+O(\ln^2\Gamma)$. Together with the upper bound of Theorem~\ref{thm:three} this gives the stated expansion.
+
+\section{A noisy latch}\label{app:latch}
+
+\begin{proposition}\label{prop:latch}
+Let a device with $K\ge2$ states choose its state at contact from a reading of $\ln u_0$ with adversarial error at most $g\ge0$, over unlimited speeds, for masses $[1,R]$ and $0<\eps<1$. The infimum of ratios tends to $1+2gK/(K-1)-\eps$ as $R\to\infty$.
+\end{proposition}
+
+\begin{proof}
+Let $C_q$ be the set of readings answered by state $q$; state $q$ faces all arrivals $\ln u_0\in A_q=C_q+[-g,g]$. \emph{Lower bound.} Suppose all components of all $A_q$ were shorter than some $l<2gK/(K-1)$. A component of length $l_i$ contains points of $C_q$ only at distance at least $g$ from its ends, hence in measure at most $l_i-2g\le l_i(1-2g/l)$. So $C_q$ has density at most $1-2g/l<1/K$ on long intervals, and $K$ such sets cannot cover the line. Hence for each such $l$ some state faces an interval of logarithmic length $l$, and the lower bound of Theorem~\ref{thm:three}, which is uniform in the law (after rescaling the speeds), gives $1+l-\eps-o(1)$. \emph{Upper bound.} Take $C_q$ periodic with period $Kc$ and cells of length $c>2g/(K-1)$. Then $A_q$ consists of intervals of length $c+2g$ separated by gaps $(K-1)c-2g>0$, and proportional roofs as in the proof of Theorem~\ref{thm:bit} give ratio $1+c+2g-\eps+o(1)$. Let $c\downarrow2g/(K-1)$.
+\end{proof}
+
+\emph{Finite $R$.} Let $\eps\le1/e$ and $l=2gK/(K-1)$. If $l>\ln R$, the counting argument gives some state an interval of logarithmic length $\ln R$, so Theorem~\ref{thm:one} applies to it and the ratio is at least $I$. If $l<\ln R$, take the periodic assignment with $c+2g<\ln R$; each state then faces a set of values of $\ln u_0$ which is periodic and contains no interval of length $\ln R$, and the construction of Theorem~\ref{thm:two}, carried out for a scale-periodic set of arrivals, gives a ratio below $I$. The periodic form of that theorem is proved in the accompanying Lean development.
+
+\section{A drifting reading with small error}\label{app:drift}
+
+\begin{proposition}
+In the setting of Theorem~\ref{thm:valve} let $0<g<\frac12$. Then the best ratio $\rho_g^*$ satisfies $\rho_g^*\ge1-\eps+2ge^{-2g}\ln R$ and $\rho_g^*/\ln R\to2ge^{-2g}$ as $R\to\infty$.
+\end{proposition}
+
+\begin{proof}
+\emph{Lower bound.} With the constant reading the controller must satisfy $H\le\rho\,me^{\tau/m}$ for every $m\ge\tau/(2g)$. The minimum of the right-hand side is $\rho e^\tau$ for $\tau\le2g$, $\rho\tau e^{2g}/(2g)$ for $2g\le\tau\le2gR$, and beyond that the heaviest body on its own motion gives $\rho Re^{\tau/R}$. Integrating $\dd\tau/H$ over the unit stroke gives the bound. \emph{Upper bound.} Let $H=\rho\min me^{\tau/m}$ over all masses still consistent with every reading; $H$ is measurable in time and may jump upward when a mass is ruled out. The limit holds since the true mass $m^*$ is always consistent. Consistency forces $1/m\le1/m^*+2g/\tau$. So with $\theta=\tau/m^*$ the stroke used is at most $\rho^{-1}$ times the integral of a function bounded by $(\theta+2g)e^{-\theta-2g}/\tau\le2ge^{-2g}/\tau+1/m^*$ for $\theta\le1-2g$, plus a bounded remainder. Hence $\rho_g^*\le2ge^{-2g}\ln R+C(g,\eps)$.
+\end{proof}
+
+\section{Powered devices}\label{app:power}
+
+\begin{proposition}
+Let $\Phi$ be continuous, locally Lipschitz in $u$, of either sign, with $\Phi\ge-K_0u$ for some finite $K_0$. Let $\lambda R\le1$ and $\eps'=\max(\eps,(I+\eps)R\lambda)\le1/e$. Then the ratio is at least $1+(\ln R)/e-\eps'$.
+\end{proposition}
+
+\begin{proof}
+If $\rho\ge I$ there is nothing to prove, since $\eps'\ge\eps$. Suppose $\rho<I$. (i) Every body satisfies $u(x)\le(\rho+\eps)u_0$ at all times, because from a higher value it could not come down to $\eps u_0$ at a rate of at most $\rho u_0$. (ii) Put $c=(\rho+\eps)\lambda$ and trace a mass $m$ back from a state $u\ge c$. The path does not reach $0$, as $\Phi\ge-K_0u$; if it arrived below $\lambda$, uniqueness would keep it strictly below the path of $(m,\lambda)$, which is at most $c$. So it arrives at or above $\lambda$. (iii) Let $D=1/G$ and $T'=\max\bigl(0,\sup\{\Phi(x,u)/u:c\le u\le D(T)\}\bigr)$, $T(0)=0$. Trace back the body of mass $\mu(T(x))$ from $u\in[c,D(T(x))]$; since $\ln u$ changes at a rate of at most $T'/\mu$, the path stays under $ue^{(T(x)-T)/\mu}\le D(T)$, a barrier which is itself at least $u\ge c$. So it is an admitted motion with arrival at most $ue^{T(x)/\mu}\le1/\mu$, and the limit gives $T'\le\rho G(T)$. (iv) The body $(R,1/R)$ satisfies $U\ge e^{-T/R}/R$ as long as it is above $c$. If $T(1)<R\ln(1/\eps')$ then $U(1)>\eps'/R\ge\eps/R$, contradicting the stop condition. So $\rho\ge\int_0^{R\ln(1/\eps')}\dd T/G$.
+\end{proof}
+
+\subsection*{AI disclosure}
+This research was conducted with substantial AI assistance in mathematical discovery, proof development, formal verification, and manuscript preparation.
+
+\bibliographystyle{amsplain}
+\bibliography{references}
+\end{document}

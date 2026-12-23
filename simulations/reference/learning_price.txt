@@ -1,0 +1,6 @@
+nu=0.01 p=0.01: law 0.1226 | mean slope 0.1214 +- 0.0019 (-1.0%) | 90th pct slope 0.1336 (+9.0%) | worst breach 0.0133
+nu=0.02 p=0.001: law 0.2228 | mean slope 0.2197 +- 0.0027 (-1.4%) | 90th pct slope 0.2258 (+1.4%) | worst breach 0.0033
+nu=0.05 p=0.01: law 0.3584 | mean slope 0.3525 +- 0.0052 (-1.7%) | 90th pct slope 0.3898 (+8.8%) | worst breach 0.0067
+nu=0.1 p=0.0001: law 0.7169 | mean slope 0.7053 +- 0.0065 (-1.6%) | 90th pct slope 0.7366 (+2.8%) | worst breach 0.0000
+nu=0.05 p=1e-06: law 0.5170 | mean slope 0.5171 +- 0.0044 (+0.0%) | 90th pct slope 0.5524 (+6.9%) | worst breach 0.0000
+nu=0.05 p=1e-12: law 0.6513 | mean slope 0.6492 +- 0.0038 (-0.3%) | 90th pct slope 0.6666 (+2.3%) | worst breach 0.0000

@@ -1,0 +1,7 @@
+cff-version: 1.2.0
+message: "Please cite the relevant preprint: see papers/price-of-learning/CITATION.cff or papers/impact-absorption/CITATION.cff."
+title: "Learning and impact under unknown scale: papers, formal proofs and computations"
+authors:
+  - name: "The Blank Beyond"
+version: "1.0.0"
+url: "https://github.com/TheBlankBeyond/mimesis"

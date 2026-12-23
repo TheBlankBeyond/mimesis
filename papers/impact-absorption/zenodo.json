@@ -1,0 +1,39 @@
+{
+  "metadata": {
+    "upload_type": "publication",
+    "publication_type": "preprint",
+    "title": "Sharp Limits of Passive Impact Absorption When the Mass Is Unknown",
+    "creators": [
+      {
+        "name": "The Blank Beyond"
+      }
+    ],
+    "description": "<p>A passive absorber must remove all but a fraction epsilon of a body's kinetic energy within a fixed stroke, using a retarding force that depends continuously on position and velocity and on nothing else. The mass is known only up to a factor R, and the arrival speed may vary. We ask how close the worst-case peak deceleration can come to that of ideal constant deceleration. Let epsilon &lt;= 1/e. If the set of arrival energies contains an interval of ratio R, the optimal ratio is exactly 1 + (ln R)/e - epsilon, attained by an orifice whose area varies along the stroke. If it contains no such interval, the optimal ratio is strictly smaller, and a force law defined by an ordinary differential equation achieves less than the former value. For every finite mass range the price is at most 1 + ln(Gamma) - epsilon, where Gamma is the ratio of the extreme squared speeds, and this value is approached as R -&gt; infinity. A single exact bit about the arrival speed, stored at contact, removes the price entirely. If the arrival speed is known but the controller of a variable orifice afterwards sees only position and a speed reading which may drift by a factor e^(+-1/4), it does no better than a fixed orifice. The principal statements are verified in Lean 4.</p><p>Priority is not claimed. Not examined, and possibly containing closely related or identical results: Balandin, Bolotnik and Pilkey (2001), including its chapter on objects of incompletely prescribed mass (pp. 175-196 in the print table of contents; 207-228 in the DOI record); Sevin and Pilkey (1971).</p><p>AI disclosure. This research was conducted with substantial AI assistance in mathematical discovery, proof development, formal verification, and manuscript preparation.</p>",
+    "keywords": [
+      "impact isolation",
+      "shock absorber",
+      "unknown mass",
+      "minimax optimal control",
+      "memoryless force law",
+      "variable orifice",
+      "formal verification",
+      "Lean 4",
+      "MSC2020: 70Q05",
+      "MSC2020: 49K15",
+      "MSC2020: 74M20",
+      "MSC2020: 68W27"
+    ],
+    "license": "cc-by-4.0",
+    "access_right": "open",
+    "language": "eng",
+    "version": "1.0.0",
+    "notes": "Preprint, not peer reviewed. Priority has not been established. Not examined, and possibly containing closely related or identical results: Balandin, Bolotnik and Pilkey (2001), including its chapter on objects of incompletely prescribed mass (pp. 175-196 in the print table of contents; 207-228 in the DOI record); Sevin and Pilkey (1971). Source, Lean development and computations are in the accompanying repository. Companion preprint: The Price of Learning Under a Safety Limit.",
+    "related_identifiers": [
+      {
+        "identifier": "https://github.com/TheBlankBeyond/mimesis",
+        "relation": "isSupplementedBy",
+        "resource_type": "software"
+      }
+    ]
+  }
+}

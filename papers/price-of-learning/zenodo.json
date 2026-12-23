@@ -1,0 +1,38 @@
+{
+  "metadata": {
+    "upload_type": "publication",
+    "publication_type": "preprint",
+    "title": "The Price of Learning Under a Safety Limit",
+    "creators": [
+      {
+        "name": "The Blank Beyond"
+      }
+    ],
+    "description": "<p>A process of unknown size m in [1,R] is to be completed as fast as possible while its state never changes faster than a prescribed limit. The controller sees only a noisy reading of the state, and the rate at which that reading carries information depends on the controller's own pace. For each size the limit may be violated with probability at most p. We prove a lower bound on the completion time valid for every R and p, and show that it is sharp as R -&gt; infinity and p -&gt; 0 when the information rate of the sensor is proportional to ln(1/p): the least guaranteed completion time is kappa ln R to leading order, where kappa is determined by a scalar self-consistency equation K(s0) J(s0) = ln(1/p) between a demand function K and an information function J. The converse rests on an inequality for monotone convolution kernels, which shows that no schedule can save time on average by moving fast on the strength of information gathered earlier. A single controller that knows neither the size nor a prior attains the constant for all sizes at once. We derive consequences for small sensor noise, for sensors that do not help, and for sensor bias, and give the corresponding price when the sensor error is white noise plus a random-walk drift and the state decreases linearly with the dose. A discrete-time version of the main theorem is formally verified in Lean 4.</p><p>AI disclosure. This research was conducted with substantial AI assistance in mathematical discovery, proof development, formal verification, and manuscript preparation.</p>",
+    "keywords": [
+      "sequential design of experiments",
+      "safe adaptive control",
+      "change of measure",
+      "information constraints",
+      "online search",
+      "formal verification",
+      "Lean 4",
+      "MSC2020: 62L05",
+      "MSC2020: 93E35",
+      "MSC2020: 62L10",
+      "MSC2020: 68W27"
+    ],
+    "license": "cc-by-4.0",
+    "access_right": "open",
+    "language": "eng",
+    "version": "1.0.0",
+    "notes": "Preprint, not peer reviewed. Priority has not been established. Source, Lean development and computations are in the accompanying repository. Companion preprint: Sharp Limits of Passive Impact Absorption When the Mass Is Unknown.",
+    "related_identifiers": [
+      {
+        "identifier": "https://github.com/TheBlankBeyond/mimesis",
+        "relation": "isSupplementedBy",
+        "resource_type": "software"
+      }
+    ]
+  }
+}
