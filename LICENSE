@@ -1,14 +1,11 @@
-Proposed licensing upon authorized publication
+Licensing
 
 The manuscripts, their figures, the documentation and the original numerical
-outputs are proposed for release by The Blank Beyond under the Creative Commons
+outputs are released by The Blank Beyond under the Creative Commons
 Attribution 4.0 International license (CC BY 4.0).
 License text: https://creativecommons.org/licenses/by/4.0/legalcode.en
 
-The original Python programs and Lean source are proposed for release under the
+The original Python programs and Lean source are released under the
 MIT license (see formal/LICENSE and simulations/LICENSE). External software and
 scholarly works remain subject to their own terms. No third-party code is
 relicensed here.
-
-This proposed licensing notice does not authorize distribution of the
-materials before the authors publish them.

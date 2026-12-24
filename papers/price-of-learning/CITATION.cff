@@ -4,6 +4,7 @@ title: "The Price of Learning Under a Safety Limit"
 authors:
   - name: "The Blank Beyond"
 version: "1.0.0"
+doi: "10.5281/zenodo.25587889"
 url: "https://github.com/TheBlankBeyond/mimesis"
 preferred-citation:
   type: unpublished
@@ -11,5 +12,6 @@ preferred-citation:
   authors:
     - name: "The Blank Beyond"
   year: 2026
+  doi: "10.5281/zenodo.25587889"
   version: "1.0.0"
   url: "https://github.com/TheBlankBeyond/mimesis"

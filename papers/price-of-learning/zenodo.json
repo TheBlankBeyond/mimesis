@@ -32,6 +32,11 @@
         "identifier": "https://github.com/TheBlankBeyond/mimesis",
         "relation": "isSupplementedBy",
         "resource_type": "software"
+      },
+      {
+        "identifier": "10.5281/zenodo.25587893",
+        "relation": "references",
+        "resource_type": "publication-preprint"
       }
     ]
   }
